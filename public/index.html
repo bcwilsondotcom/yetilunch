@@ -139,7 +139,7 @@ function update(dt){
   yeti.jump=Math.max(0,yeti.jump-dt);yeti.grace=Math.max(0,yeti.grace-dt);yeti.boost=Math.max(0,yeti.boost-dt);yeti.chomp=Math.max(0,yeti.chomp-dt);
   if(yeti.jump<=0&&spd>30){yeti.step+=spd*dt;if(yeti.step>26){yeti.step=0;yeti.side*=-1;prints.push({x:yeti.x+yeti.side*8,y:yeti.y-1,t:8})}}
   if(yeti.jump<=0)for(const o of near(yeti.x,yeti.y,70)){
-    if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;yeti.boost=Math.max(yeti.boost,2.2);burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b')}continue}
+    if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;yeti.boost=Math.max(yeti.boost,1);burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b')}continue}
     const r=hitR(o)+10,dx=yeti.x-o.x,dy=yeti.y-o.y,d=Math.hypot(dx,dy);
     if(d<r){
       // unit normal pointing away from the obstacle (straight down if dead centre)
@@ -181,7 +181,19 @@ function update(dt){
     else{
       g.spin*=.8;
       const dx=yeti.x-g.x,dy=yeti.y-g.y,d=Math.hypot(dx,dy)||1;
-      const k3=Math.min(1,dt*1.5);g.vx+=(dx/d*g.sp-g.vx)*k3;g.vy+=(dy/d*g.sp-g.vy)*k3;
+      // steer toward the yeti, but look ahead and swerve around trees, rocks and other catchers
+      let tx=dx/d*g.sp,ty=dy/d*g.sp,danger=false;
+      const v=Math.hypot(g.vx,g.vy)||1,hx=g.vx/v,hy=g.vy/v,look=70+v*.45;
+      for(const o of near(g.x+hx*look/2,g.y+hy*look/2,look)){
+        if(o.type==='ramp')continue;
+        const ox=o.x-g.x,oy=o.y-g.y,along=ox*hx+oy*hy;if(along<-10||along>look)continue;
+        const side=-ox*hy+oy*hx,clear=hitR(o)+26;if(Math.abs(side)>clear)continue;
+        const w=1.3-Math.max(0,along)/look,sg=side>=0?-1:1;
+        tx+=-hy*sg*g.sp*1.8*w;ty+=hx*sg*g.sp*1.8*w;danger=true;
+      }
+      for(const h of rangers){if(h===g||h.crash>0)continue;const sx=g.x-h.x,sy=g.y-h.y,sd=Math.hypot(sx,sy);if(sd>0&&sd<80){const f=g.sp*1.5*(1-sd/80);tx+=sx/sd*f;ty+=sy/sd*f;danger=true}}
+      const tl=Math.hypot(tx,ty)||1;tx=tx/tl*g.sp;ty=ty/tl*g.sp;
+      const k3=Math.min(1,dt*(danger?4:1.6));g.vx+=(tx-g.vx)*k3;g.vy+=(ty-g.vy)*k3;
       if(d>1500){g.x=yeti.x+(R()-.5)*W*.6;g.y=cam.y-100;g.vx=0;g.vy=200}
     }
     g.x+=g.vx*dt;g.y+=g.vy*dt;
