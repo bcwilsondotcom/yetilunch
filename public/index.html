@@ -80,7 +80,7 @@ const SCREAMS=['AAH!','EEK!','YETI!','NOPE!','MOM!','RUN!'];
 
 function reset(){
   seed=R()*1e9|0;chunks=new Map();
-  yeti={x:0,y:0,vx:0,vy:0,stun:0,jump:0,chomp:0,face:1,anim:0,step:0,side:1};
+  yeti={x:0,y:0,vx:0,vy:0,stun:0,grace:0,jump:0,chomp:0,face:1,anim:0,step:0,side:1};
   cam={x:-W/2,y:-H*.38};skiers=[];rangers=[];parts=[];prints=[];pops=[];
   score=0;eaten=0;combo=0;comboT=0;spawnT=.4;rangerT=12;time=0;shake=0;overT=0;catcher=null;
   for(let i=0;i<5;i++)spawnSkier(false,true);
@@ -128,14 +128,20 @@ function update(dt){
   yeti.x+=yeti.vx*dt;yeti.y+=yeti.vy*dt;
   if(Math.abs(yeti.vx)>6)yeti.face=Math.sign(yeti.vx);
   const spd=Math.hypot(yeti.vx,yeti.vy);yeti.anim+=dt*(2+spd/22);
-  yeti.jump=Math.max(0,yeti.jump-dt);yeti.chomp=Math.max(0,yeti.chomp-dt);
+  yeti.jump=Math.max(0,yeti.jump-dt);yeti.grace=Math.max(0,yeti.grace-dt);yeti.chomp=Math.max(0,yeti.chomp-dt);
   if(yeti.jump<=0&&spd>30){yeti.step+=spd*dt;if(yeti.step>26){yeti.step=0;yeti.side*=-1;prints.push({x:yeti.x+yeti.side*8,y:yeti.y-1,t:8})}}
   if(yeti.jump<=0)for(const o of near(yeti.x,yeti.y,70)){
     if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b')}continue}
     const r=hitR(o)+10,dx=yeti.x-o.x,dy=yeti.y-o.y,d=Math.hypot(dx,dy);
     if(d<r){
-      if(yeti.stun<=0){yeti.stun=.7;shake=9;burst(o.x,o.y-22*o.s,o.type==='tree'?'#fff':'#c9d3de',14);pop(yeti.x,yeti.y-60,'OOF','#173a6b')}
-      const n=d||1;yeti.x=o.x+dx/n*r;yeti.y=o.y+dy/n*r;yeti.vx*=.2;yeti.vy*=.2;
+      // unit normal pointing away from the obstacle (straight down if dead centre)
+      const nx=d>.01?dx/d:0,ny=d>.01?dy/d:1;
+      // only a real run-in stuns, and never again during the grace period after a stun
+      const into=-(yeti.vx*nx+yeti.vy*ny);
+      if(yeti.stun<=0&&yeti.grace<=0&&into>90){yeti.stun=.7;yeti.grace=1.5;yeti.vx=yeti.vy=0;shake=9;burst(o.x,o.y-22*o.s,o.type==='tree'?'#fff':'#c9d3de',14);pop(yeti.x,yeti.y-60,'OOF','#173a6b')}
+      // push clear of the obstacle and drop only the velocity heading into it, so the yeti slides off
+      yeti.x=o.x+nx*(r+1);yeti.y=o.y+ny*(r+1);
+      const vn=yeti.vx*nx+yeti.vy*ny;if(vn<0){yeti.vx-=vn*nx;yeti.vy-=vn*ny}
     }
   }
 
@@ -151,7 +157,7 @@ function update(dt){
       const k2=Math.min(1,dt*2.5);s.vx+=(tx-s.vx)*k2;s.vy+=(ty-s.vy)*k2;
     }
     s.x+=s.vx*dt;s.y+=s.vy*dt;
-    if(s.crash<=0)for(const o of near(s.x,s.y,50)){if(o.type==='ramp')continue;if(Math.hypot(s.x-o.x,s.y-o.y)<hitR(o)+6){s.crash=1.8;s.vx*=.2;s.vy*=.1;burst(s.x,s.y,'#fff',8);pop(s.x,s.y-32,'OW','#173a6b');break}}
+    if(s.crash<=0)for(const o of near(s.x,s.y,50)){if(o.type==='ramp')continue;{const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+6;if(d<r){const q=d>.01?d:1;s.x=o.x+(d>.01?dx/q:0)*(r+1);s.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{s.crash=1.8;s.vx*=.2;s.vy*=.1;burst(s.x,s.y,'#fff',8);pop(s.x,s.y-32,'OW','#173a6b');break}}
     const last=s.trail[s.trail.length-1];if(!last||Math.hypot(last.x-s.x,last.y-s.y)>10){s.trail.push({x:s.x,y:s.y});if(s.trail.length>70)s.trail.shift()}
     if(yeti.stun<=0&&Math.hypot(s.x-yeti.x,s.y-yeti.y)<30){s.dead=1;eat(s)}
     if(s.y>cam.y+H+900||s.y<cam.y-900||Math.abs(s.x-yeti.x)>W*1.5+500)s.dead=1;
@@ -173,7 +179,7 @@ function update(dt){
     g.x+=g.vx*dt;g.y+=g.vy*dt;
     if(Math.abs(g.vx)>8)g.face=Math.sign(g.vx);
     if(g.crash>0)continue;
-    for(const o of near(g.x,g.y,50)){if(o.type==='ramp')continue;if(Math.hypot(g.x-o.x,g.y-o.y)<hitR(o)+14){g.crash=2.2;g.vx*=-.3;g.vy*=-.3;shake=Math.max(shake,4);burst(g.x,g.y,'#fff',16);burst(g.x,g.y-8,'#7a7f88',8,90);pop(g.x,g.y-44,'CRASH!  +5','#173a6b');score+=5;hud();break}}
+    for(const o of near(g.x,g.y,50)){if(o.type==='ramp')continue;{const dx=g.x-o.x,dy=g.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+14;if(d<r){const q=d>.01?d:1;g.x=o.x+(d>.01?dx/q:0)*(r+1);g.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{g.crash=2.2;g.vx*=-.3;g.vy*=-.3;shake=Math.max(shake,4);burst(g.x,g.y,'#fff',16);burst(g.x,g.y-8,'#7a7f88',8,90);pop(g.x,g.y-44,'CRASH!  +5','#173a6b');score+=5;hud();break}}
     if(g.crash>0)continue;
     for(const h of rangers)if(h!==g&&h.crash<=0&&Math.hypot(h.x-g.x,h.y-g.y)<30){g.crash=h.crash=2.2;burst((g.x+h.x)/2,(g.y+h.y)/2,'#fff',20);pop(g.x,g.y-44,'BONK!  +20','#173a6b');score+=20;hud()}
     for(const s of skiers)if(s.crash<=0&&Math.hypot(s.x-g.x,s.y-g.y)<22){s.crash=1.8;s.vx=g.vx*.5;s.vy=g.vy*.5}
