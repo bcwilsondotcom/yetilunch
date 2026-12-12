@@ -25,11 +25,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 button{font:800 18px Nunito,system-ui,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 30px;min-height:48px;cursor:pointer;margin-top:12px}
 button:hover{background:#ff7d36}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#snd{background:none;color:#fff;border:0;margin:0 -6px 0 0;flex:none;padding:0;min-height:44px;width:44px;border-radius:10px;display:grid;place-items:center;order:2}
+#snd:hover{background:rgba(255,255,255,.12)}
+#snd .mute,#snd.off .on{display:none}#snd.off .mute{display:block}#snd.off{color:#9fb1cc}
+.stats{order:1}
 @media(max-width:560px){h1{font-size:19px}.stats{gap:10px;font-size:13px}.stats b{font-size:16px}header{gap:8px;padding:0 10px}}
 </style>
 </head>
 <body>
-<header><h1>Yeti Lunch Rush</h1><div class="stats"><span>Eaten<b id="sE">0</b></span><span>Score<b id="sS">0</b></span><span>Best<b id="sB">0</b></span></div></header>
+<header><h1>Yeti Lunch Rush</h1><button id="snd" type="button" aria-pressed="false" aria-label="Sound on. Turn sound off" title="Sound (M)"><svg class="on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><svg class="mute" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="stats"><span>Eaten<b id="sE">0</b></span><span>Score<b id="sS">0</b></span><span>Best<b id="sB">0</b></span></div></header>
 <main>
 <canvas id="c"></canvas>
 <div id="ov"><div class="card">
@@ -88,7 +92,7 @@ function reset(){
   for(let i=0;i<5;i++)spawnSkier(false,true);
   hud();
 }
-function start(){reset();state='play';ov.style.display='none';cv.focus&&cv.focus()}
+function start(){reset();audio();musicStart();sfx.start();state='play';ov.style.display='none';cv.focus&&cv.focus()}
 function hud(){sE.textContent=eaten;sS.textContent=score;sB.textContent=best}
 
 function pickEdge(){
@@ -110,7 +114,7 @@ function spawnSkier(edge,initial){
 }
 function spawnRanger(){
   rangers.push({x:yeti.x+(R()-.5)*W*.8,y:cam.y-90,vx:0,vy:200,crash:0,spin:0,sp:320+Math.min(40,time*.25),siren:R()*2,face:1});
-  pop(yeti.x,yeti.y-70,'ANIMAL CONTROL!','#ff6b1a',1);
+  pop(yeti.x,yeti.y-70,'ANIMAL CONTROL!','#ff6b1a',1);sfx.siren();say('Animal control!','ranger');
 }
 function pop(x,y,txt,c,big){pops.push({x,y,txt,c,big,t:big?1.8:1.1})}
 function burst(x,y,c,n,sp=160){for(let i=0;i<n;i++){const a=R()*6.28,v=sp*(.3+R());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:.5+R()*.5,c,r:2+R()*3})}}
@@ -118,7 +122,7 @@ function burst(x,y,c,n,sp=160){for(let i=0;i<n;i++){const a=R()*6.28,v=sp*(.3+R(
 function eat(s){
   eaten++;combo=comboT>0?combo+1:1;comboT=2.5;
   const pts=(s.kind==='board'?15:10)*combo;score+=pts;
-  yeti.chomp=.3;shake=Math.max(shake,5);
+  yeti.chomp=.3;sfx.chomp(combo);shake=Math.max(shake,5);
   burst(s.x,s.y-10,s.col,14);burst(s.x,s.y-10,s.hat,6);burst(s.x,s.y,'#fff',8);
   pop(s.x,s.y-44,(combo>1?combo+'x  ':'')+'+'+pts,'#ff6b1a');
   hud();
@@ -139,16 +143,16 @@ function update(dt){
   if(Math.abs(yeti.vx)>6)yeti.face=Math.sign(yeti.vx);
   const spd=Math.hypot(yeti.vx,yeti.vy);yeti.anim+=dt*(2+spd/22);
   yeti.jump=Math.max(0,yeti.jump-dt);yeti.grace=Math.max(0,yeti.grace-dt);yeti.boost=Math.max(0,yeti.boost-dt);yeti.chomp=Math.max(0,yeti.chomp-dt);
-  if(yeti.jump<=0&&spd>30){yeti.step+=spd*dt;if(yeti.step>26){yeti.step=0;yeti.side*=-1;prints.push({x:yeti.x+yeti.side*8,y:yeti.y-1,t:8})}}
+  if(yeti.jump<=0&&spd>30){yeti.step+=spd*dt;if(yeti.step>26){yeti.step=0;yeti.side*=-1;prints.push({x:yeti.x+yeti.side*8,y:yeti.y-1,t:8});sfx.step()}}
   if(yeti.jump<=0)for(const o of near(yeti.x,yeti.y,70)){
-    if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;yeti.boost=Math.max(yeti.boost,2);burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b')}continue}
+    if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;yeti.boost=Math.max(yeti.boost,2);burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b');sfx.whee()}continue}
     const r=hitR(o)+10,dx=yeti.x-o.x,dy=yeti.y-o.y,d=Math.hypot(dx,dy);
     if(d<r){
       // unit normal pointing away from the obstacle (straight down if dead centre)
       const nx=d>.01?dx/d:0,ny=d>.01?dy/d:1;
       // only a real run-in stuns, and never again during the grace period after a stun
       const into=-(yeti.vx*nx+yeti.vy*ny);
-      if(yeti.stun<=0&&yeti.grace<=0&&into>90){yeti.stun=.7;yeti.grace=1.5;yeti.vx=yeti.vy=0;shake=9;burst(o.x,o.y-22*o.s,o.type==='tree'?'#fff':'#c9d3de',14);pop(yeti.x,yeti.y-60,'OOF','#173a6b')}
+      if(yeti.stun<=0&&yeti.grace<=0&&into>90){yeti.stun=.7;yeti.grace=1.5;yeti.vx=yeti.vy=0;shake=9;burst(o.x,o.y-22*o.s,o.type==='tree'?'#fff':'#c9d3de',14);pop(yeti.x,yeti.y-60,'OOF','#173a6b');sfx.oof()}
       // push clear of the obstacle and drop only the velocity heading into it, so the yeti slides off
       yeti.x=o.x+nx*(r+1);yeti.y=o.y+ny*(r+1);
       const vn=yeti.vx*nx+yeti.vy*ny;if(vn<0){yeti.vx-=vn*nx;yeti.vy-=vn*ny}
@@ -162,12 +166,12 @@ function update(dt){
       s.ph+=dt*s.fr;
       const dx=s.x-yeti.x,dy=s.y-yeti.y,d=Math.hypot(dx,dy);
       let tx=Math.sin(s.ph)*s.sw,ty=s.sp;
-      if(d<260){if(!s.panic){s.panic=1;pop(s.x,s.y-36,SCREAMS[R()*SCREAMS.length|0],'#e63946')}ty=s.sp*1.35;tx=(dx>=0?1:-1)*s.sp*.7}
+      if(d<260){if(!s.panic){s.panic=1;const w=SCREAMS[R()*SCREAMS.length|0];pop(s.x,s.y-36,w,'#e63946');say(w,'skier')}ty=s.sp*1.35;tx=(dx>=0?1:-1)*s.sp*.7}
       for(const o of near(s.x,s.y+50,80)){if(o.type==='ramp')continue;const ox=o.x-s.x,oy=o.y-s.y;if(oy>0&&oy<100&&Math.abs(ox)<34)tx+=(ox>0?-1:1)*s.sp*.9}
       const k2=Math.min(1,dt*2.5);s.vx+=(tx-s.vx)*k2;s.vy+=(ty-s.vy)*k2;
     }
     s.x+=s.vx*dt;s.y+=s.vy*dt;
-    if(s.crash<=0)for(const o of near(s.x,s.y,50)){if(o.type==='ramp')continue;{const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+6;if(d<r){const q=d>.01?d:1;s.x=o.x+(d>.01?dx/q:0)*(r+1);s.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{s.crash=1.8;s.vx*=.2;s.vy*=.1;burst(s.x,s.y,'#fff',8);pop(s.x,s.y-32,'OW','#173a6b');break}}
+    if(s.crash<=0)for(const o of near(s.x,s.y,50)){if(o.type==='ramp')continue;{const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+6;if(d<r){const q=d>.01?d:1;s.x=o.x+(d>.01?dx/q:0)*(r+1);s.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{s.crash=1.8;s.vx*=.2;s.vy*=.1;burst(s.x,s.y,'#fff',8);pop(s.x,s.y-32,'OW','#173a6b');sfx.thud();say('Ow!','skier');break}}
     const last=s.trail[s.trail.length-1];if(!last||Math.hypot(last.x-s.x,last.y-s.y)>10){s.trail.push({x:s.x,y:s.y});if(s.trail.length>70)s.trail.shift()}
     if(yeti.stun<=0&&Math.hypot(s.x-yeti.x,s.y-yeti.y)<30){s.dead=1;eat(s)}
     if(s.y>cam.y+H+900||s.y<cam.y-900||Math.abs(s.x-yeti.x)>W*1.5+500)s.dead=1;
@@ -201,9 +205,9 @@ function update(dt){
     g.x+=g.vx*dt;g.y+=g.vy*dt;
     if(Math.abs(g.vx)>8)g.face=Math.sign(g.vx);
     if(g.crash>0)continue;
-    for(const o of near(g.x,g.y,50)){if(o.type==='ramp')continue;{const dx=g.x-o.x,dy=g.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+14;if(d<r){const q=d>.01?d:1;g.x=o.x+(d>.01?dx/q:0)*(r+1);g.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{g.crash=2.2;g.vx*=-.3;g.vy*=-.3;shake=Math.max(shake,4);burst(g.x,g.y,'#fff',16);burst(g.x,g.y-8,'#7a7f88',8,90);pop(g.x,g.y-44,'CRASH!  +5','#173a6b');score+=5;hud();break}}
+    for(const o of near(g.x,g.y,50)){if(o.type==='ramp')continue;{const dx=g.x-o.x,dy=g.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+14;if(d<r){const q=d>.01?d:1;g.x=o.x+(d>.01?dx/q:0)*(r+1);g.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{g.crash=2.2;g.vx*=-.3;g.vy*=-.3;shake=Math.max(shake,4);burst(g.x,g.y,'#fff',16);burst(g.x,g.y-8,'#7a7f88',8,90);pop(g.x,g.y-44,'CRASH!  +5','#173a6b');sfx.crash();score+=5;hud();break}}
     if(g.crash>0)continue;
-    for(const h of rangers)if(h!==g&&h.crash<=0&&Math.hypot(h.x-g.x,h.y-g.y)<30){g.crash=h.crash=2.2;burst((g.x+h.x)/2,(g.y+h.y)/2,'#fff',20);pop(g.x,g.y-44,'BONK!  +20','#173a6b');score+=20;hud()}
+    for(const h of rangers)if(h!==g&&h.crash<=0&&Math.hypot(h.x-g.x,h.y-g.y)<30){g.crash=h.crash=2.2;burst((g.x+h.x)/2,(g.y+h.y)/2,'#fff',20);pop(g.x,g.y-44,'BONK!  +20','#173a6b');sfx.bonk();score+=20;hud()}
     for(const s of skiers)if(s.crash<=0&&Math.hypot(s.x-g.x,s.y-g.y)<22){s.crash=1.8;s.vx=g.vx*.5;s.vy=g.vy*.5}
     if(g.crash<=0&&yeti.jump<=0&&Math.hypot(yeti.x-g.x,yeti.y-g.y)<30){caught(g);return}
   }
@@ -211,7 +215,7 @@ function update(dt){
   tick(dt);
   cull();
 }
-function caught(g){
+function caught(g){musicStop();sfx.caught();say('Gotcha!','ranger');
   state='caught';overT=1.8;catcher=g;g.vx=g.vy=0;yeti.vx=yeti.vy=0;shake=10;
   pop(yeti.x,yeti.y-70,'GOTCHA!','#e63946',1);burst(yeti.x,yeti.y-20,'#fff',24);
 }
@@ -436,6 +440,123 @@ function frame(now){
   draw(t);
   requestAnimationFrame(frame);
 }
+// ---------- audio: everything is synthesized in the browser, no sound files ----------
+const AC=window.AudioContext||window.webkitAudioContext;
+let ac=null,master,musicBus,sfxBus,noiseBuf,muted=false;
+try{muted=localStorage.getItem('yetiLunchMute')==='1'}catch(e){}
+function audio(){
+  if(!AC)return null;
+  if(!ac){
+    try{ac=new AC()}catch(e){return null}
+    master=ac.createGain();master.gain.value=muted?0:.9;master.connect(ac.destination);
+    musicBus=ac.createGain();musicBus.gain.value=.2;musicBus.connect(master);
+    sfxBus=ac.createGain();sfxBus.gain.value=.55;sfxBus.connect(master);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  if(ac.state==='suspended')ac.resume().catch(()=>{});
+  return ac;
+}
+function tone(f,dur,{type='square',vol=.3,slide=0,at=0,bus=sfxBus,attack=.005}={}){
+  if(!ac||muted)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.02);
+}
+function noise(dur,{vol=.3,f=1200,q=1,type='bandpass',at=0,slide=1,bus=sfxBus}={}){
+  if(!ac||muted)return;const t=ac.currentTime+at,s=ac.createBufferSource(),bf=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=noiseBuf;s.loop=true;bf.type=type;bf.frequency.setValueAtTime(f,t);if(slide!==1)bf.frequency.exponentialRampToValueAtTime(f*slide,t+dur);bf.Q.value=q;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(bf);bf.connect(g);g.connect(bus);s.start(t,Math.random()*.5);s.stop(t+dur+.02);
+}
+const sfx={
+  start(){[523,659,784,1047].forEach((f,i)=>tone(f,.14,{type:'square',vol:.18,at:i*.07}))},
+  chomp(c=1){const p=Math.min(1.6,1+(c-1)*.12);noise(.09,{vol:.5,f:500*p,q:.8});tone(190*p,.1,{type:'square',vol:.22,slide:.4});noise(.08,{vol:.45,f:650*p,q:.8,at:.11});tone(160*p,.09,{type:'square',vol:.2,slide:.4,at:.11});if(c>1)tone(660*p,.12,{type:'triangle',vol:.18,at:.2})},
+  oof(){tone(150,.28,{type:'triangle',vol:.45,slide:.45});noise(.18,{vol:.5,f:220,q:.7});noise(.35,{vol:.18,f:3000,type:'highpass',at:.03})},
+  whee(){tone(320,.4,{type:'sine',vol:.3,slide:3});noise(.45,{vol:.22,f:900,q:1.5,slide:3})},
+  step(){noise(.05,{vol:.05,f:2600+Math.random()*800,q:2})},
+  thud(){noise(.15,{vol:.3,f:300,q:.8});noise(.25,{vol:.12,f:3500,type:'highpass',at:.02})},
+  siren(){for(let i=0;i<4;i++)tone(i%2?740:980,.22,{type:'square',vol:.1,at:i*.22,attack:.02})},
+  crash(){noise(.5,{vol:.5,f:900,q:.6,slide:.25});tone(110,.45,{type:'sawtooth',vol:.2,slide:.35});noise(.6,{vol:.15,f:4000,type:'highpass',at:.05})},
+  bonk(){tone(220,.18,{type:'square',vol:.25,slide:.5});tone(330,.18,{type:'square',vol:.2,slide:.5,at:.09});noise(.3,{vol:.4,f:700,q:.6})},
+  caught(){noise(.35,{vol:.35,f:1800,q:.7,slide:.3});[392,370,349,311].forEach((f,i)=>tone(f,i===3?.9:.32,{type:'sawtooth',vol:.14,at:.35+i*.32,slide:i===3?.9:0}))},
+};
+
+// skier and catcher voices: the browser's speech voices pitched up (or down); squeaky blips where there are none
+const SS='speechSynthesis' in window?window.speechSynthesis:null;
+const NOVELTY=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i;
+let voices=[],lastSay=0;
+function loadVoices(){try{voices=SS.getVoices().filter(v=>/^en/i.test(v.lang)&&!NOVELTY.test(v.name))}catch(e){voices=[]}}
+if(SS){loadVoices();try{SS.addEventListener('voiceschanged',loadVoices)}catch(e){}}
+function say(txt,who){
+  if(muted||!ac)return;
+  const now=performance.now(),boss=who==='ranger';
+  if(!boss&&now-lastSay<500)return;
+  if(SS&&voices.length){
+    if(!boss&&(SS.speaking||SS.pending))return;
+    lastSay=now;
+    try{
+      if(boss)SS.cancel();
+      const u=new SpeechSynthesisUtterance(txt);
+      u.voice=voices[Math.random()*voices.length|0];
+      u.pitch=boss?.5:1.7+Math.random()*.3;u.rate=boss?1.05:1.4;u.volume=.9;
+      SS.speak(u);return;
+    }catch(e){}
+  }
+  lastSay=now;squeak(txt,boss);
+}
+function squeak(txt,boss){
+  if(!ac)return;
+  const n=Math.max(1,(txt.match(/[aeiouy]+/gi)||[]).length),base=boss?140:520+Math.random()*220;
+  for(let i=0;i<n;i++){
+    const t=ac.currentTime+i*.13,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(base*(1+i*.1),t);o.frequency.exponentialRampToValueAtTime(base*(boss?.8:1.6),t+.15);
+    f.type='bandpass';f.frequency.value=boss?700:1600;f.Q.value=3;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.16);
+    o.connect(f);f.connect(g);g.connect(sfxBus);o.start(t);o.stop(t+.18);
+  }
+}
+
+// music: a small looping chiptune, faster and busier while Animal Control is on the slope
+const midi=n=>440*2**((n-69)/12);
+const BASS=[45,41,48,43];// Am F C G
+const ARP=[[57,60,64],[53,57,60],[60,64,67],[55,59,62]];
+const LEAD=[69,0,72,74,76,0,74,72, 69,0,65,69,72,0,0,0, 67,0,72,76,79,0,76,72, 74,0,71,67,69,71,72,0];
+let mStep=0,mNext=0,mTimer=null;
+function musicStart(){if(!audio()||mTimer)return;mStep=0;mNext=ac.currentTime+.08;mTimer=setInterval(sched,40)}
+function musicStop(){clearInterval(mTimer);mTimer=null}
+function sched(){
+  if(!ac)return;
+  while(mNext<ac.currentTime+.15){
+    const chase=state==='play'&&rangers.length>0,len=60/(chase?172:148)/2;
+    playStep(mStep,mNext-ac.currentTime,len,chase);mStep=(mStep+1)%32;mNext+=len;
+  }
+}
+function playStep(s,at,len,chase){
+  if(muted)return;
+  const bar=s>>3,b=s&7,r=BASS[bar],bp=[0,null,12,null,0,0,12,null][b];
+  if(bp!==null)tone(midi(r+bp),len*.9,{type:'triangle',vol:.55,at,bus:musicBus});
+  if(b%4===0)tone(120,.14,{type:'sine',vol:.8,slide:.35,at,bus:musicBus});
+  if(chase&&b%4===2)noise(.12,{vol:.4,f:1800,q:.7,at,bus:musicBus});
+  noise(.03,{vol:chase?.22:.12,f:7000,type:'highpass',at,bus:musicBus});
+  if(LEAD[s])tone(midi(LEAD[s]+(chase?12:0)),len*1.5,{type:chase?'square':'triangle',vol:chase?.13:.28,at,bus:musicBus});
+  if(chase)tone(midi(ARP[bar][b%3]+12),len*.5,{type:'square',vol:.06,at,bus:musicBus});
+}
+
+// mute button and M key
+const snd=document.getElementById('snd');
+function setMuted(m){
+  muted=m;try{localStorage.setItem('yetiLunchMute',m?'1':'0')}catch(e){}
+  if(master)master.gain.setTargetAtTime(m?0:.9,ac.currentTime,.02);
+  if(m&&SS)try{SS.cancel()}catch(e){}
+  snd.setAttribute('aria-pressed',String(m));snd.setAttribute('aria-label',m?'Sound off. Turn sound on':'Sound on. Turn sound off');snd.classList.toggle('off',m);
+}
+snd.addEventListener('click',()=>{audio();setMuted(!muted);snd.blur()});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat){audio();setMuted(!muted)}});
+setMuted(muted);
+// browsers only allow sound after the player touches or presses something
+addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else if(state==='play'||state==='caught')ac.resume().catch(()=>{})});
+
 reset();
 requestAnimationFrame(frame);
 }
