@@ -116,7 +116,7 @@ function spawnSkier(edge,initial){
 }
 function spawnRanger(){
   rangers.push({x:yeti.x+(R()-.5)*W*.8,y:cam.y-90,vx:0,vy:200,crash:0,spin:0,sp:320+Math.min(40,time*.25),siren:R()*2,face:1});
-  pop(yeti.x,yeti.y-70,'ANIMAL CONTROL!','#ff6b1a',1);say('Animal control!','ranger');
+  pop(yeti.x,yeti.y-70,'ANIMAL CONTROL!','#ff6b1a',1);
 }
 function pop(x,y,txt,c,big){pops.push({x,y,txt,c,big,t:big?1.8:1.1})}
 function burst(x,y,c,n,sp=160){for(let i=0;i<n;i++){const a=R()*6.28,v=sp*(.3+R());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:.5+R()*.5,c,r:2+R()*3})}}
@@ -173,7 +173,7 @@ function update(dt){
       const k2=Math.min(1,dt*2.5);s.vx+=(tx-s.vx)*k2;s.vy+=(ty-s.vy)*k2;
     }
     s.x+=s.vx*dt;s.y+=s.vy*dt;
-    if(s.crash<=0)for(const o of near(s.x,s.y,50)){if(o.type==='ramp')continue;{const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+6;if(d<r){const q=d>.01?d:1;s.x=o.x+(d>.01?dx/q:0)*(r+1);s.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{s.crash=1.8;s.vx*=.2;s.vy*=.1;burst(s.x,s.y,'#fff',8);pop(s.x,s.y-32,'OW','#173a6b');say('Ow!','skier');break}}
+    if(s.crash<=0)for(const o of near(s.x,s.y,50)){if(o.type==='ramp')continue;{const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy),r=hitR(o)+6;if(d<r){const q=d>.01?d:1;s.x=o.x+(d>.01?dx/q:0)*(r+1);s.y=o.y+(d>.01?dy/q:1)*(r+1)}else continue}{s.crash=1.8;s.vx*=.2;s.vy*=.1;burst(s.x,s.y,'#fff',8);pop(s.x,s.y-32,'OW','#173a6b');break}}
     const last=s.trail[s.trail.length-1];if(!last||Math.hypot(last.x-s.x,last.y-s.y)>10){s.trail.push({x:s.x,y:s.y});if(s.trail.length>70)s.trail.shift()}
     if(yeti.stun<=0&&Math.hypot(s.x-yeti.x,s.y-yeti.y)<30){s.dead=1;eat(s)}
     if(s.y>cam.y+H+900||s.y<cam.y-900||Math.abs(s.x-yeti.x)>W*1.5+500)s.dead=1;
