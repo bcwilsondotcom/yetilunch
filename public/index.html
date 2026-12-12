@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <div id="ov"><div class="card">
 <h2 id="oT">Yeti Lunch Rush</h2>
 <p id="oM">You're the yeti. Skiers are lunch. Animal Control is on the way with nets.</p>
-<p class="keys">Arrow keys or WASD to run, or press and drag on the slope.<br>Snowmobiles are faster than you. Eating skiers and hitting ramps give you speed bursts. Lure them into trees.</p>
+<p class="keys">Arrow keys or WASD to run, or press and drag on the slope.<br>Snowmobiles are faster than you. Hit ramps for a speed burst, and careful: every bite slows you for a moment.</p>
 <button id="go">Start eating</button>
 </div></div>
 </main>
@@ -116,7 +116,7 @@ function burst(x,y,c,n,sp=160){for(let i=0;i<n;i++){const a=R()*6.28,v=sp*(.3+R(
 function eat(s){
   eaten++;combo=comboT>0?combo+1:1;comboT=2.5;
   const pts=(s.kind==='board'?15:10)*combo;score+=pts;
-  yeti.chomp=.35;yeti.boost=Math.min(3,yeti.boost+1.4);shake=Math.max(shake,5);
+  yeti.chomp=.3;shake=Math.max(shake,5);
   burst(s.x,s.y-10,s.col,14);burst(s.x,s.y-10,s.hat,6);burst(s.x,s.y,'#fff',8);
   pop(s.x,s.y-44,(combo>1?combo+'x  ':'')+'+'+pts,'#ff6b1a');
   hud();
@@ -130,7 +130,7 @@ function update(dt){
   if(ptr){const dx=ptr.x-(yeti.x-cam.x),dy=ptr.y-(yeti.y-cam.y),d=Math.hypot(dx,dy);if(d>16){ix=dx/d;iy=dy/d}else ix=iy=0}
   const L=Math.hypot(ix,iy);if(L>1){ix/=L;iy/=L}
   if(yeti.stun>0){yeti.stun-=dt;ix=iy=0}
-  const max=300*(yeti.boost>0?1.45:1)*(yeti.jump>0?1.15:1);
+  const max=300*(yeti.boost>0?1.45:1)*(yeti.jump>0?1.15:1)*(yeti.chomp>0?.5:1);
   const k=Math.min(1,dt*(yeti.jump>0?1.5:7));
   yeti.vx+=(ix*max-yeti.vx)*k;yeti.vy+=(iy*max-yeti.vy)*k;
   yeti.x+=yeti.vx*dt;yeti.y+=yeti.vy*dt;
@@ -139,7 +139,7 @@ function update(dt){
   yeti.jump=Math.max(0,yeti.jump-dt);yeti.grace=Math.max(0,yeti.grace-dt);yeti.boost=Math.max(0,yeti.boost-dt);yeti.chomp=Math.max(0,yeti.chomp-dt);
   if(yeti.jump<=0&&spd>30){yeti.step+=spd*dt;if(yeti.step>26){yeti.step=0;yeti.side*=-1;prints.push({x:yeti.x+yeti.side*8,y:yeti.y-1,t:8})}}
   if(yeti.jump<=0)for(const o of near(yeti.x,yeti.y,70)){
-    if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;yeti.boost=Math.max(yeti.boost,1);burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b')}continue}
+    if(o.type==='ramp'){if(Math.abs(yeti.x-o.x)<24*o.s&&Math.abs(yeti.y-o.y)<12){yeti.jump=.85;yeti.boost=Math.max(yeti.boost,2);burst(o.x,o.y,'#fff',8);pop(yeti.x,yeti.y-60,'WHEE','#173a6b')}continue}
     const r=hitR(o)+10,dx=yeti.x-o.x,dy=yeti.y-o.y,d=Math.hypot(dx,dy);
     if(d<r){
       // unit normal pointing away from the obstacle (straight down if dead centre)
@@ -418,7 +418,7 @@ function draw(t){
   }
   if(state==='play'&&time<4){
     ctx.globalAlpha=Math.min(1,4-time);ctx.textAlign='center';ctx.font="800 15px Nunito,system-ui,sans-serif";ctx.fillStyle='#173a6b';
-    ctx.fillText('Eat skiers and hit ramps for speed. Snowmobiles arrive soon.',W/2,H-24);ctx.globalAlpha=1;
+    ctx.fillText('Eat skiers. Hit ramps for speed. Snowmobiles arrive soon.',W/2,H-24);ctx.globalAlpha=1;
   }
 }
 
