@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <div id="ov"><div class="card">
 <h2 id="oT">Yeti Lunch Rush</h2>
 <p id="oM">You're the yeti. Skiers are lunch. Animal Control is on the way with nets.</p>
-<p class="keys">Arrow keys or WASD to run, or press and drag on the slope.<br>Snowmobiles are faster than you. Hit ramps for a speed burst, and careful: every bite slows you for a moment.</p>
+<p class="keys"><span id="ctl">Arrow keys or WASD to run, or press and drag on the slope.</span><br>Snowmobiles are faster than you. Hit ramps for a speed burst, and careful: every bite slows you for a moment.</p>
 <button id="go">Start eating</button>
 </div></div>
 </main>
@@ -45,6 +45,8 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d'),main=document.quer
 const ov=document.getElementById('ov'),oT=document.getElementById('oT'),oM=document.getElementById('oM'),go=document.getElementById('go');
 const sE=document.getElementById('sE'),sS=document.getElementById('sS'),sB=document.getElementById('sB');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch=matchMedia('(hover: none) and (pointer: coarse)').matches;
+if(touch)document.getElementById('ctl').textContent='Drag on the slope to run. The yeti heads toward your finger.';
 let W=0,H=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=main.clientWidth;H=main.clientHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
 const ro=new ResizeObserver(resize);ro.observe(main);resize();
@@ -418,7 +420,10 @@ function draw(t){
   }
   if(state==='play'&&time<4){
     ctx.globalAlpha=Math.min(1,4-time);ctx.textAlign='center';ctx.font="800 15px Nunito,system-ui,sans-serif";ctx.fillStyle='#173a6b';
-    ctx.fillText('Eat skiers. Hit ramps for speed. Snowmobiles arrive soon.',W/2,H-24);ctx.globalAlpha=1;
+    // one sentence per line when the screen is too narrow for one line
+    const hint=['Eat skiers.','Hit ramps for speed.','Snowmobiles arrive soon.'];
+    const lines=ctx.measureText(hint.join(' ')).width>W-24?hint:[hint.join(' ')];
+    lines.forEach((l,i)=>ctx.fillText(l,W/2,H-24-(lines.length-1-i)*20));ctx.globalAlpha=1;
   }
 }
 
