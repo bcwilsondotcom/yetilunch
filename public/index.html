@@ -168,7 +168,7 @@ function update(dt){
       s.ph+=dt*s.fr;
       const dx=s.x-yeti.x,dy=s.y-yeti.y,d=Math.hypot(dx,dy);
       let tx=Math.sin(s.ph)*s.sw,ty=s.sp;
-      if(d<260){if(!s.panic){s.panic=1;const w=SCREAMS[R()*SCREAMS.length|0];pop(s.x,s.y-36,w,'#e63946');say(w,'skier')}ty=s.sp*1.35;tx=(dx>=0?1:-1)*s.sp*.7}
+      if(d<260){if(!s.panic){s.panic=1;const w=SCREAMS[R()*SCREAMS.length|0];pop(s.x,s.y-36,w,'#e63946')}ty=s.sp*1.35;tx=(dx>=0?1:-1)*s.sp*.7}
       for(const o of near(s.x,s.y+50,80)){if(o.type==='ramp')continue;const ox=o.x-s.x,oy=o.y-s.y;if(oy>0&&oy<100&&Math.abs(ox)<34)tx+=(ox>0?-1:1)*s.sp*.9}
       const k2=Math.min(1,dt*2.5);s.vx+=(tx-s.vx)*k2;s.vy+=(ty-s.vy)*k2;
     }
